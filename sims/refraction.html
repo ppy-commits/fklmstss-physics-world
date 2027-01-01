@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Refraction & TIR - FKLMSTSS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .control-group { margin-bottom: 16px; }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #1e3a8a;
+    }
+    input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .preset-btns button {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .preset-btns button:hover { border-color: #2563eb; color: #2563eb; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .stat-label { color: #64748b; font-size: 0.75rem; }
+    .stat-val { font-weight: 700; color: #1e3a8a; font-size: 1rem; }
+    .status-badge {
+      margin-top: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .status-refract { background: #eff6ff; color: #1d4ed8; }
+    .status-tir { background: #fef2f2; color: #dc2626; }
+    canvas {
+      width: 100%;
+      height: 460px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="panel">
+      <div class="control-group">
+        <label>入射角 Incident Angle (θ₁): <span id="i-val">35°</span></label>
+        <input type="range" id="angle-i" min="0" max="85" value="35" />
+      </div>
+      <div class="control-group">
+        <label>介質 1 折射率 (n₁): <span id="n1-val">1.50</span></label>
+        <input type="range" id="n1" min="1.0" max="2.5" step="0.01" value="1.50" />
+      </div>
+      <div class="control-group">
+        <label>介質 2 折射率 (n₂): <span id="n2-val">1.00</span></label>
+        <input type="range" id="n2" min="1.0" max="2.5" step="0.01" value="1.00" />
+      </div>
+      <div class="preset-btns">
+        <button onclick="setPreset(1.0, 1.5)">空氣 → 玻璃</button>
+        <button onclick="setPreset(1.5, 1.0)">玻璃 → 空氣 (TIR)</button>
+        <button onclick="setPreset(1.33, 1.0)">水 → 空氣</button>
+      </div>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">折射角 Refracted (θ₂)</div>
+          <div class="stat-val" id="res-r">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">臨界角 Critical Angle (C)</div>
+          <div class="stat-val" id="res-c">—</div>
+        </div>
+      </div>
+      <div id="status" class="status-badge status-refract">發生折射 Refraction</div>
+    </div>
+    <div>
+      <canvas id="canvas" width="760" height="460"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const angleInput = document.getElementById("angle-i");
+    const n1Input = document.getElementById("n1");
+    const n2Input = document.getElementById("n2");
+
+    function setPreset(a, b) {
+      n1Input.value = a;
+      n2Input.value = b;
+      draw();
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, width = 3) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(midX - 10 * Math.cos(ang - 0.4), midY - 10 * Math.sin(ang - 0.4));
+      ctx.lineTo(midX - 10 * Math.cos(ang + 0.4), midY - 10 * Math.sin(ang + 0.4));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function draw() {
+      const deg1 = parseFloat(angleInput.value);
+      const n1 = parseFloat(n1Input.value);
+      const n2 = parseFloat(n2Input.value);
+      const rad1 = (deg1 * Math.PI) / 180;
+
+      document.getElementById("i-val").textContent = `${deg1}°`;
+      document.getElementById("n1-val").textContent = n1.toFixed(2);
+      document.getElementById("n2-val").textContent = n2.toFixed(2);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const rayLen = 200;
+
+      // 背景介質顏色（折射率越高越深藍）
+      ctx.fillStyle = `rgba(37, 99, 235, ${Math.min((n1 - 1) * 0.2, 0.35)})`;
+      ctx.fillRect(0, 0, canvas.width, cy);
+      ctx.fillStyle = `rgba(37, 99, 235, ${Math.min((n2 - 1) * 0.2, 0.35)})`;
+      ctx.fillRect(0, cy, canvas.width, cy);
+
+      // 介面與法線
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
+
+      ctx.strokeStyle = "#64748b";
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx, canvas.height - 20); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "13px sans-serif";
+      ctx.fillText(`介質 1 (n₁ = ${n1.toFixed(2)})`, 16, 28);
+      ctx.fillText(`介質 2 (n₂ = ${n2.toFixed(2)})`, 16, cy + 28);
+
+      // 入射光線
+      const inX = cx - rayLen * Math.sin(rad1);
+      const inY = cy - rayLen * Math.cos(rad1);
+      drawArrow(inX, inY, cx, cy, "#dc2626", 3.5);
+
+      // 計算臨界角
+      if (n1 > n2) {
+        const crit = (Math.asin(n2 / n1) * 180) / Math.PI;
+        document.getElementById("res-c").textContent = `${crit.toFixed(1)}°`;
+      } else {
+        document.getElementById("res-c").textContent = "無 None";
+      }
+
+      // 斯涅爾定律
+      const sinTheta2 = (n1 / n2) * Math.sin(rad1);
+      const statusEl = document.getElementById("status");
+
+      if (sinTheta2 > 1) {
+        // 全內反射 TIR
+        document.getElementById("res-r").textContent = "TIR";
+        statusEl.textContent = "全內反射 Total Internal Reflection (θ₁ > C)";
+        statusEl.className = "status-badge status-tir";
+        const refX = cx + rayLen * Math.sin(rad1);
+        const refY = cy - rayLen * Math.cos(rad1);
+        drawArrow(cx, cy, refX, refY, "#dc2626", 3.5);
+      } else {
+        const rad2 = Math.asin(sinTheta2);
+        const deg2 = (rad2 * 180) / Math.PI;
+        document.getElementById("res-r").textContent = `${deg2.toFixed(1)}°`;
+        statusEl.textContent = "發生折射 Refraction (n₁ sinθ₁ = n₂ sinθ₂)";
+        statusEl.className = "status-badge status-refract";
+
+        // 弱反射光線
+        const refX = cx + rayLen * Math.sin(rad1);
+        const refY = cy - rayLen * Math.cos(rad1);
+        drawArrow(cx, cy, refX, refY, "rgba(220, 38, 38, 0.3)", 2);
+
+        // 折射光線
+        const outX = cx + rayLen * Math.sin(rad2);
+        const outY = cy + rayLen * Math.cos(rad2);
+        drawArrow(cx, cy, outX, outY, "#2563eb", 3.5);
+      }
+    }
+
+    [angleInput, n1Input, n2Input].forEach(el => el.addEventListener("input", draw));
+    draw();
+  </script>
+</body>
+</html>
