@@ -1,1 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projectile Motion - FKLMSTSS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .control-group { margin-bottom: 16px; }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #1e3a8a;
+    }
+    input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; }
+    .btns { display: flex; gap: 10px; margin-bottom: 16px; }
+    button {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: #1e3a8a; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .stat-label { color: #64748b; font-size: 0.75rem; }
+    .stat-val { font-weight: 700; color: #1e3a8a; font-size: 1rem; }
+    canvas {
+      width: 100%;
+      height: 460px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      display: block;
+    }
+    .formula {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #475569;
+      background: #eff6ff;
+      padding: 8px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="panel">
+      <div class="control-group">
+        <label>初速度 Initial Speed (u): <span id="u-val">25 m/s</span></label>
+        <input type="range" id="speed" min="5" max="40" value="25" />
+      </div>
+      <div class="control-group">
+        <label>發射角度 Angle (θ): <span id="a-val">45°</span></label>
+        <input type="range" id="angle" min="5" max="85" value="45" />
+      </div>
+      <div class="control-group">
+        <label>重力加速度 Gravity (g): <span id="g-val">9.81 m/s²</span></label>
+        <input type="range" id="gravity" min="1.6" max="20" step="0.01" value="9.81" />
+      </div>
+      <div class="btns">
+        <button class="btn-primary" onclick="launch()">發射 Launch</button>
+        <button class="btn-secondary" onclick="clearCanvas()">清除 Clear</button>
+      </div>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">最大高度 Max Height (H)</div>
+          <div class="stat-val" id="res-h">0.0 m</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">水平射程 Range (R)</div>
+          <div class="stat-val" id="res-r">0.0 m</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">飛行時間 Flight Time (T)</div>
+          <div class="stat-val" id="res-t">0.0 s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">當前時間 Time (t)</div>
+          <div class="stat-val" id="cur-t">0.00 s</div>
+        </div>
+      </div>
+      <div class="formula">
+        H = (u sinθ)² / 2g<br />
+        R = u² sin(2θ) / g<br />
+        T = 2u sinθ / g
+      </div>
+    </div>
+    <div>
+      <canvas id="canvas" width="760" height="460"></canvas>
+    </div>
+  </div>
 
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const speedInput = document.getElementById("speed");
+    const angleInput = document.getElementById("angle");
+    const gravityInput = document.getElementById("gravity");
+
+    const originX = 50;
+    const originY = 410;
+    const scale = 6; // pixels per meter
+    let animId = null;
+    let trails = [];
+    let currentTrail = [];
+
+    function updateReadouts() {
+      const u = parseFloat(speedInput.value);
+      const deg = parseFloat(angleInput.value);
+      const g = parseFloat(gravityInput.value);
+      const rad = (deg * Math.PI) / 180;
+
+      document.getElementById("u-val").textContent = `${u} m/s`;
+      document.getElementById("a-val").textContent = `${deg}°`;
+      document.getElementById("g-val").textContent = `${g.toFixed(2)} m/s²`;
+
+      const H = (u * Math.sin(rad)) ** 2 / (2 * g);
+      const R = (u ** 2 * Math.sin(2 * rad)) / g;
+      const T = (2 * u * Math.sin(rad)) / g;
+
+      document.getElementById("res-h").textContent = `${H.toFixed(1)} m`;
+      document.getElementById("res-r").textContent = `${R.toFixed(1)} m`;
+      document.getElementById("res-t").textContent = `${T.toFixed(2)} s`;
+
+      if (!animId) drawScene();
+    }
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#f1f5f9";
+      ctx.lineWidth = 1;
+      for (let x = originX; x < canvas.width; x += scale * 10) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, originY); ctx.stroke();
+        ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif";
+        ctx.fillText(`${Math.round((x - originX) / scale)}m`, x - 8, originY + 18);
+      }
+      for (let y = originY; y > 0; y -= scale * 10) {
+        ctx.beginPath(); ctx.moveTo(originX, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif";
+        ctx.fillText(`${Math.round((originY - y) / scale)}m`, 14, y + 4);
+      }
+      // 座標軸
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(originX, 20);
+      ctx.lineTo(originX, originY);
+      ctx.lineTo(canvas.width - 20, originY);
+      ctx.stroke();
+    }
+
+    function drawScene(ballX = null, ballY = null) {
+      drawGrid();
+      // 繪製發射角度指示線
+      const deg = parseFloat(angleInput.value);
+      const rad = (deg * Math.PI) / 180;
+      ctx.strokeStyle = "#93c5fd";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(originX + 70 * Math.cos(rad), originY - 70 * Math.sin(rad));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 歷史軌跡
+      trails.forEach(tr => {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        tr.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+      });
+
+      // 當前軌跡
+      if (currentTrail.length > 0) {
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        currentTrail.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+      }
+
+      // 繪製小球
+      const px = ballX !== null ? ballX : originX;
+      const py = ballY !== null ? ballY : originY;
+      ctx.fillStyle = "#1e3a8a";
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function launch() {
+      if (animId) cancelAnimationFrame(animId);
+      if (currentTrail.length > 0) trails.push([...currentTrail]);
+      currentTrail = [];
+
+      const u = parseFloat(speedInput.value);
+      const rad = (parseFloat(angleInput.value) * Math.PI) / 180;
+      const g = parseFloat(gravityInput.value);
+      const vx = u * Math.cos(rad);
+      const vy = u * Math.sin(rad);
+      const T = (2 * vy) / g;
+
+      let startTime = null;
+      function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const t = Math.min((timestamp - startTime) / 1000, T);
+        const x = vx * t;
+        const y = vy * t - 0.5 * g * t * t;
+        const px = originX + x * scale;
+        const py = originY - y * scale;
+
+        currentTrail.push({ x: px, y: py });
+        document.getElementById("cur-t").textContent = `${t.toFixed(2)} s`;
+        drawScene(px, py);
+
+        if (t < T) {
+          animId = requestAnimationFrame(step);
+        } else {
+          animId = null;
+        }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    function clearCanvas() {
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+      trails = [];
+      currentTrail = [];
+      document.getElementById("cur-t").textContent = "0.00 s";
+      drawScene();
+    }
+
+    [speedInput, angleInput, gravityInput].forEach(el => el.addEventListener("input", updateReadouts));
+    updateReadouts();
+  </script>
+</body>
+</html>
