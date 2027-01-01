@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FKLMSTSS PHYSICS WORLD</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand" onclick="showHome()">
+        <h1>FKLMSTSS PHYSICS WORLD</h1>
+        <p id="site-subtitle" class="subtitle"></p>
+      </div>
+
+      <div class="nav-right">
+        <!-- 語言切換按鈕：純中文 / 純英文 / 中英並列 -->
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn" data-lang="zh" onclick="setLanguage('zh')">中</button>
+          <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+          <button class="lang-btn active" data-lang="both" onclick="setLanguage('both')">中英</button>
+        </div>
+
+        <button id="home-btn" class="btn-outline hidden" onclick="showHome()"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 首頁總覽區塊 -->
+    <section id="home-view">
+      <div class="hero">
+        <h2 id="hero-title"></h2>
+        <p id="hero-desc"></p>
+      </div>
+
+      <!-- 分類篩選按鈕 -->
+      <div id="filter-buttons" class="filter-bar"></div>
+
+      <!-- 模擬實驗卡片網格 -->
+      <div id="sim-grid" class="sim-grid"></div>
+    </section>
+
+    <!-- 模擬實驗顯示區塊 -->
+    <section id="sim-view" class="hidden">
+      <div class="sim-header">
+        <h2 id="sim-title"></h2>
+        <span id="sim-tag" class="tag"></span>
+      </div>
+      <div class="iframe-wrapper">
+        <iframe id="sim-frame" src="" frameborder="0" allowfullscreen></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p id="footer-text"></p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
