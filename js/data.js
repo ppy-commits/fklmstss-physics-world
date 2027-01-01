@@ -11,7 +11,7 @@ const TOPICS = [
   { id: "energy", zh: "8) 選修：能量和能源的使用", en: "8) Elective: Energy & Use of Energy" },
   { id: "medical", zh: "9) 選修：醫學物理學", en: "9) Elective: Medical Physics" },
   // 預留 2 個位子給你隨時填寫：
-  // { id: "waves-sound", zh: "10) 波動學：聲波", en: "10) Wave Motion: Sound" },
+ { id: "wave-motion", zh: "10) 波動學：波的性質與聲波", en: "10) Wave Motion: Properties & Sound" },
   // { id: "sba-skills", zh: "11) 實驗技巧與 SBA", en: "11) Experimental Skills & SBA" }
 ];
 
@@ -34,5 +34,14 @@ const SIMULATIONS = [
     descZh: "調整入射角與折射率，即時觀察斯涅爾定律與臨界角現象。",
     descEn: "Adjust the angle of incidence and refractive index to observe Snell's Law and the critical angle.",
     file: "sims/refraction.html"
+  },
+  {
+    id: "longitudinal-wave",
+    titleZh: "縱波模擬",
+    titleEn: "Longitudinal Wave Simulation",
+    category: "wave-motion",
+    descZh: "觀察縱波中粒子的振動方向、密部與疏部的變化。（來源：ppy-commits）",
+    descEn: "Observe particle oscillation, compressions, and rarefactions in a longitudinal wave. (Source: ppy-commits)",
+    file: "https://ppy-commits.github.io/hkdse-longitudinal-wave/"
   }
 ];
